@@ -28,6 +28,7 @@ function listTime(iso) {
 export default function Home({ session, appLocked }) {
   const myId = session.user.id
   const [me, setMe] = useState(null)
+  const [isAdmin, setIsAdmin] = useState(false) // never read by anything that renders UI for the other user
   const [friends, setFriends] = useState([])
   const [messages, setMessagesRaw] = useState([])
   const [hasMore, setHasMore] = useState({})
@@ -109,13 +110,15 @@ export default function Home({ session, appLocked }) {
     ;(async () => {
       const { data: profiles } = await supabase.from('profiles').select('*')
       const others = (profiles || []).filter((p) => p.id !== myId).sort((a, b) => a.name.localeCompare(b.name))
-      const [{ all, more }, prefRes, privRes] = await Promise.all([
+      const [{ all, more }, prefRes, privRes, adminRes] = await Promise.all([
         fetchLatest(others),
         supabase.from('chat_prefs').select('*'),
         supabase.from('private_settings').select('lock_hash').eq('user_id', myId).maybeSingle(),
+        supabase.from('admins').select('id').maybeSingle(), // empty for everyone except the hidden admin, by RLS
       ])
       if (cancelled) return
       setMe((profiles || []).find((p) => p.id === myId) || null)
+      setIsAdmin(!!adminRes.data)
       setFriends(others)
       // messages typed while offline (saved on this device) show up as "sending"
       const queued = getLocal('outbox', []).filter((r) => r.sender_id === myId).map(({ _at, ...r }) => ({
@@ -518,6 +521,7 @@ export default function Home({ session, appLocked }) {
         {settingsOpen ? (
           <Settings
             me={me}
+            isAdmin={isAdmin}
             onClose={() => setSettingsOpen(false)}
             onChange={updateMe}
             flash={flash}

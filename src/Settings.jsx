@@ -7,7 +7,7 @@ import { setLocal, sha256, useLocal, WALL_COLORS, wallpaperStyle } from './local
 import StorageSheet from './Storage'
 import Avatar, { removeAvatar, uploadAvatar } from './Avatar'
 
-export default function Settings({ me, friends = [], onClose, onChange, flash, hasLock, onChangeLockCode, push, onPushOn, onPushOff }) {
+export default function Settings({ me, friends = [], isAdmin, onClose, onChange, flash, hasLock, onChangeLockCode, push, onPushOn, onPushOff }) {
   const [pass, setPass] = useState('')
   const [saving, setSaving] = useState(false)
   const [theme, setTheme] = useLocal('theme', 'light')
@@ -19,6 +19,7 @@ export default function Settings({ me, friends = [], onClose, onChange, flash, h
   const [storageOpen, setStorageOpen] = useState(false)
   const [photoBusy, setPhotoBusy] = useState(false)
   const [check, setCheck] = useState(null) // null | 'running' | steps[]
+  const [clearOpen, setClearOpen] = useState(false)
 
   async function runCheck() {
     setCheck('running')
@@ -218,12 +219,81 @@ export default function Settings({ me, friends = [], onClose, onChange, flash, h
         <button className="primary small" onClick={changePassword} disabled={saving}>Change password</button>
       </div>
 
+      {isAdmin && (
+        <>
+          <h3>Admin</h3>
+          <button className="setting as-btn" onClick={() => setClearOpen(true)}>
+            <div><b>🧹 Clear all chats</b><small>Archives the message counts, then deletes every message and media file for both of you</small></div>
+            <span className="chev">›</span>
+          </button>
+        </>
+      )}
+
       <button className="logout" onClick={logout}>Log out</button>
 
       {wallOpen && <WallpaperPicker onClose={() => setWallOpen(false)} flash={flash} />}
       {pinDialog && <AppPinDialog onClose={() => setPinDialog(false)} flash={flash} />}
       {storageOpen && <StorageSheet me={me} friends={friends} onClose={() => setStorageOpen(false)} flash={flash} />}
+      {clearOpen && <ClearChatsDialog me={me} friends={friends} onClose={() => setClearOpen(false)} flash={flash} />}
     </aside>
+  )
+}
+
+function ClearChatsDialog({ me, friends, onClose, flash }) {
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function run() {
+    setBusy(true)
+    try {
+      // 1) archive counts + wipe every message row (server checks admin status itself)
+      const { error } = await supabase.rpc('admin_clear_chats')
+      if (error) throw error
+
+      // 2) clear the media files too, keeping profile photos
+      for (const person of [me, ...friends]) {
+        for (let offset = 0; offset < 20000; offset += 1000) {
+          const { data, error: listErr } = await supabase.storage
+            .from('media')
+            .list(person.id, { limit: 1000, offset, sortBy: { column: 'created_at', order: 'desc' } })
+          if (listErr) break
+          const names = (data || []).filter((f) => f.id && !f.name.startsWith('avatar-')).map((f) => `${person.id}/${f.name}`)
+          if (names.length) await supabase.storage.from('media').remove(names)
+          if (!data || data.length < 1000) break
+        }
+      }
+      flash('All chats cleared. Counts were kept.')
+      onClose()
+    } catch (e) {
+      flash(e.message || 'Could not clear chats')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="overlay" onClick={!busy ? onClose : undefined}>
+      <div className="dialog code-dialog" onClick={(e) => e.stopPropagation()}>
+        <div className="lock-big">🧹</div>
+        <p>Clear all chats?</p>
+        <small>
+          This deletes every message and media file for both of you — it cannot be undone.
+          Message counts on profiles are kept. Type <b>DELETE</b> to confirm.
+        </small>
+        <input
+          autoFocus
+          placeholder="Type DELETE"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          disabled={busy}
+        />
+        <div className="dialog-actions row">
+          <button type="button" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="button" className="danger-text" disabled={typed !== 'DELETE' || busy} onClick={run}>
+            {busy ? 'Clearing…' : 'Clear all chats'}
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 

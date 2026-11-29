@@ -23,7 +23,10 @@ Built with React + Vite, Supabase (login, database, realtime, storage) and hoste
    named `notify` from [`supabase/functions/notify/index.ts`](supabase/functions/notify/index.ts) (JWT verification off),
    using the same secret in both and your VAPID keys (`npx web-push generate-vapid-keys`; put the public key in `src/config.js`).
 7. **SQL Editor → New query** → paste [`supabase/update_5_info_schedule.sql`](supabase/update_5_info_schedule.sql) → **Run** (message stats + scheduled messages).
-8. **Authentication → Sign In / Providers → Email**: turn **off** "Allow new users to sign up" so nobody else can make an account.
+8. **SQL Editor → New query** → paste [`supabase/update_6_profile_photo.sql`](supabase/update_6_profile_photo.sql) → **Run** (profile photos).
+9. **SQL Editor → New query** → paste [`supabase/update_7_keep_counts.sql`](supabase/update_7_keep_counts.sql) → **Run** (keeps message counts even after a bulk delete).
+10. **SQL Editor → New query** → paste [`supabase/update_8_admin.sql`](supabase/update_8_admin.sql) → **Run** (adds a "Clear all chats" button in Settings for Axon only, with a DELETE confirmation; invisible to Sneha).
+11. **Authentication → Sign In / Providers → Email**: turn **off** "Allow new users to sign up" so nobody else can make an account.
 
 ### 2. Vercel
 1. vercel.com → **Add New → Project** → import this GitHub repo.
