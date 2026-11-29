@@ -216,6 +216,10 @@ input, textarea { font: inherit; color: inherit; }
 .bubble.deleted { color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .bubble.deleted .meta { margin-left: auto; top: 0; margin-top: 0; }
 
+.bubble.shadow-deleted { opacity: .72; }
+.shadow-tag { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-style: italic; color: var(--muted); margin-bottom: 3px; }
+.shadow-tag svg { width: 13px; height: 13px; }
+
 .bubble-menu { position: absolute; top: 2px; right: 2px; width: 26px; height: 22px; display: none; place-items: center; color: var(--muted); border-radius: 50%; background: inherit; z-index: 1; }
 .bubble-menu svg { width: 20px; height: 20px; }
 @media (hover: hover) { .bubble:hover .bubble-menu { display: grid; } }

@@ -7,7 +7,7 @@ import { setLocal, sha256, useLocal, WALL_COLORS, wallpaperStyle } from './local
 import StorageSheet from './Storage'
 import Avatar, { removeAvatar, uploadAvatar } from './Avatar'
 
-export default function Settings({ me, friends = [], isAdmin, onClose, onChange, flash, hasLock, onChangeLockCode, push, onPushOn, onPushOff }) {
+export default function Settings({ me, friends = [], isAdmin, antiDelete, onClose, onChange, flash, hasLock, onChangeLockCode, push, onPushOn, onPushOff }) {
   const [pass, setPass] = useState('')
   const [saving, setSaving] = useState(false)
   const [theme, setTheme] = useLocal('theme', 'light')
@@ -20,6 +20,15 @@ export default function Settings({ me, friends = [], isAdmin, onClose, onChange,
   const [photoBusy, setPhotoBusy] = useState(false)
   const [check, setCheck] = useState(null) // null | 'running' | steps[]
   const [clearOpen, setClearOpen] = useState(false)
+  const [snsBusy, setSnsBusy] = useState(false)
+
+  async function toggleAntiDelete() {
+    setSnsBusy(true)
+    const { error } = await supabase.rpc('set_anti_delete', { on_: !antiDelete })
+    setSnsBusy(false)
+    if (error) return flash(error.message || 'Could not change it')
+    flash(!antiDelete ? 'sns.pop is ON — deleted messages now stay, for both of you' : 'sns.pop is OFF — deletes work like normal again')
+  }
 
   async function runCheck() {
     setCheck('running')
@@ -222,6 +231,10 @@ export default function Settings({ me, friends = [], isAdmin, onClose, onChange,
       {isAdmin && (
         <>
           <h3>Admin</h3>
+          <div className="setting">
+            <div><b>sns.pop</b><small>When on, "delete for everyone" stops wiping messages — they stay, marked "deleted by …", visible the same way to both of you</small></div>
+            <input type="checkbox" className="switch" checked={antiDelete} disabled={snsBusy} onChange={toggleAntiDelete} aria-label="Toggle sns.pop" />
+          </div>
           <button className="setting as-btn" onClick={() => setClearOpen(true)}>
             <div><b>🧹 Clear all chats</b><small>Archives the message counts, then deletes every message and media file for both of you</small></div>
             <span className="chev">›</span>

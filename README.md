@@ -26,7 +26,8 @@ Built with React + Vite, Supabase (login, database, realtime, storage) and hoste
 8. **SQL Editor → New query** → paste [`supabase/update_6_profile_photo.sql`](supabase/update_6_profile_photo.sql) → **Run** (profile photos).
 9. **SQL Editor → New query** → paste [`supabase/update_7_keep_counts.sql`](supabase/update_7_keep_counts.sql) → **Run** (keeps message counts even after a bulk delete).
 10. **SQL Editor → New query** → paste [`supabase/update_8_admin.sql`](supabase/update_8_admin.sql) → **Run** (adds a "Clear all chats" button in Settings for Axon only, with a DELETE confirmation; invisible to Sneha).
-11. **Authentication → Sign In / Providers → Email**: turn **off** "Allow new users to sign up" so nobody else can make an account.
+11. **SQL Editor → New query** → paste [`supabase/update_9_anti_delete.sql`](supabase/update_9_anti_delete.sql) → **Run** (adds the **sns.pop** switch: Axon-only to flip, in Settings → Admin. When it's on, "delete for everyone" stops wiping a message — it stays visible, tagged "Deleted by …", the same way for both accounts; nothing is hidden from Sneha).
+12. **Authentication → Sign In / Providers → Email**: turn **off** "Allow new users to sign up" so nobody else can make an account.
 
 ### 2. Vercel
 1. vercel.com → **Add New → Project** → import this GitHub repo.

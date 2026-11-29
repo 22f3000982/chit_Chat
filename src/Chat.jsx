@@ -34,7 +34,7 @@ const SearchIcon = () => (
 // One conversation. Shared data (messages, presence, prefs) lives in Home.
 export default function Chat({
   me, friend, messages, setMessages, hasMore, loadOlder, online, typing, sendTyping,
-  visible, pref, updatePref, onBack, chatActions, flash, mergeMessages, queueSend, isNetworkError, netOnline,
+  visible, pref, updatePref, onBack, chatActions, flash, mergeMessages, queueSend, isNetworkError, netOnline, antiDelete,
 }) {
   const myId = me.id
   const fid = friend.id
@@ -552,6 +552,14 @@ export default function Chat({
 
   async function deleteForEveryone(m) {
     setConfirmDelete(null)
+    // sns.pop ON: nothing is wiped — the message stays as-is for both of you, just tagged "deleted"
+    if (antiDelete) {
+      const patch = { deleted_for_everyone: true }
+      setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...patch } : x)))
+      const { error } = await supabase.from('messages').update(patch).eq('id', m.id)
+      if (error) flash('Could not delete for everyone')
+      return
+    }
     if (m.media_path) await supabase.storage.from('media').remove([m.media_path])
     const patch = { deleted_for_everyone: true, content: null, media_path: null, media_type: null }
     setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...patch, _localUrl: null } : x)))
@@ -748,6 +756,7 @@ export default function Chat({
                 status={mine ? status(m) : null}
                 reply={reply}
                 replyName={reply ? nameOf(reply.sender_id) : ''}
+                deleterName={nameOf(m.sender_id)}
                 starred={starred.has(m.id)}
                 highlight={hit === m.id}
                 onMenu={() => setMenu(m)}

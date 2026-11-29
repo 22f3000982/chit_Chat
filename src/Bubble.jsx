@@ -32,7 +32,7 @@ function useFileUrl(m) {
 }
 
 export default function Bubble({
-  m, mine, first, status, reply, replyName, starred, highlight,
+  m, mine, first, status, reply, replyName, deleterName, starred, highlight,
   onMenu, onReply, onReactions, onOpen, onViewOnce, onJump, onRetry, onMediaLoad,
 }) {
   const lp = useLongPress(onMenu)
@@ -101,7 +101,12 @@ export default function Bubble({
 
   const rowClass = `row ${mine ? 'mine' : 'theirs'}${first ? ' first' : ''}${highlight ? ' hit' : ''}`
 
-  if (m.deleted_for_everyone) {
+  // sns.pop was off (or not yet turned on) when this got deleted: content is really gone, for both of you
+  const blanked = m.deleted_for_everyone && !(m.content || m.media_path || m.media_type)
+  // sns.pop was on: nothing was wiped — show it plainly, tagged, the same way to both accounts
+  const shadowDeleted = m.deleted_for_everyone && !blanked
+
+  if (blanked) {
     return (
       <div id={'m-' + m.id} className={rowClass}>
         <div className="bubble deleted" {...lp}>
@@ -122,11 +127,14 @@ export default function Bubble({
     <div id={'m-' + m.id} ref={rowRef} className={rowClass + (reacts.length ? ' has-reacts' : '')}>
       <span className="swipe-reply" aria-hidden="true">↩</span>
       <div
-        className={'bubble' + (isMedia && !m.view_once ? ' has-media' : '') + (isSticker ? ' sticker' : '') + (isVoice ? ' voice-bubble' : '')}
+        className={'bubble' + (isMedia && !m.view_once ? ' has-media' : '') + (isSticker ? ' sticker' : '') + (isVoice ? ' voice-bubble' : '') + (shadowDeleted ? ' shadow-deleted' : '')}
         {...handlers}
         onDoubleClick={() => canReply && onReply?.()}
       >
         <button className="bubble-menu" onClick={(e) => { e.stopPropagation(); onMenu() }} aria-label="Message options"><Down /></button>
+        {shadowDeleted && (
+          <div className="shadow-tag"><Ban /> Deleted by {mine ? 'you' : deleterName}</div>
+        )}
         {m.reply_to && (
           <div className="quote in-bubble" onClick={onJump}>
             <b>{reply ? replyName : ''}</b>
@@ -214,14 +222,15 @@ export function Linkify({ text }) {
 // Short text for chat list previews and reply bars
 export function previewOf(m) {
   if (!m) return ''
-  if (m.deleted_for_everyone) return '🚫 This message was deleted'
+  if (m.deleted_for_everyone && !(m.content || m.media_type)) return '🚫 This message was deleted'
   if (m.media_type === 'system') return m.content || ''
   if (m.view_once) return `① ${m.media_type === 'video' ? 'Video' : 'Photo'}`
-  if (m.media_type === 'audio') return `🎤 Voice message (${fmtDur(m.meta?.duration)})`
-  if (m.media_type === 'sticker') return '💟 Sticker'
+  if (m.media_type === 'audio') return `${m.deleted_for_everyone ? '🚫 ' : ''}🎤 Voice message (${fmtDur(m.meta?.duration)})`
+  if (m.media_type === 'sticker') return `${m.deleted_for_everyone ? '🚫 ' : ''}💟 Sticker`
   const tag = m.media_type === 'image' ? '📷' : m.media_type === 'video' ? '🎥' : ''
-  if (tag && !m.content) return `${tag} ${m.media_type === 'image' ? 'Photo' : 'Video'}`
-  return [tag, stripFormat(m.content || '')].filter(Boolean).join(' ')
+  if (tag && !m.content) return `${m.deleted_for_everyone ? '🚫 ' : ''}${tag} ${m.media_type === 'image' ? 'Photo' : 'Video'}`
+  const body = [tag, stripFormat(m.content || '')].filter(Boolean).join(' ')
+  return m.deleted_for_everyone ? `🚫 ${body}` : body
 }
 
 // Several photos/videos sent together → one grid bubble (like WhatsApp albums)
