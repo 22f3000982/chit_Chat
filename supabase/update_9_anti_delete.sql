@@ -38,7 +38,15 @@ values ('anti_delete_shadow', false)
 on conflict (key) do nothing;
 
 -- enable realtime so both accounts see a flip the instant it happens
-alter publication supabase_realtime add table public.app_settings;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'app_settings'
+  ) then
+    alter publication supabase_realtime add table public.app_settings;
+  end if;
+end $$;
 
 create or replace function public.set_anti_delete(on_ boolean)
 returns boolean
